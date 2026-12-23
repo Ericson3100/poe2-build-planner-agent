@@ -22,23 +22,39 @@ Requiere Windows: el motor de Path of Building se carga desde sus librerías com
 ## Servidor MCP
 
 `poe2mcp/` ofrece el mismo motor como servidor MCP. Así un agente general (Hermes, Claude Code, Codex) hace el
-razonamiento y no hace falta una clave de Anthropic. Se apoya en `planner/` sin modificarlo.
+razonamiento y no hace falta una clave de Anthropic. Se apoya en `planner/` sin modificarlo. El agente carga una
+build por sesión y las demás herramientas trabajan sobre ella; cada cambio se mide con PoB antes de responder,
+así que los números salen del motor y no del modelo.
 
-Carga el personaje desde poe.ninja a través de un navegador Chromium abierto con `--remote-debugging-port=9222`
-(esa API solo responde dentro del navegador), o desde un código PoB, un enlace de pobb.in o un XML. Mide
-cualquier combinación de items, pasivos y skills; ordena los notables y nodos de ascendencia alcanzables por
-ganancia por punto; busca qué pasivos conviene devolver en un respec; busca únicos en la base de datos de PoB
-por texto o etiquetas y los mide en tu build con su precio de poe.ninja; busca en el trade site, dibuja el árbol
-de pasivos en PNG con los nodos a poner y a quitar, y guarda el resultado en la carpeta de builds de PoB.
+| Herramienta | Qué hace |
+|---|---|
+| `load_build`, `list_characters` | Carga un personaje o build; lista los personajes de una cuenta en poe.ninja |
+| `build_overview`, `get_stats` | Clase, DPS por skill, defensas, atributos frente a requisitos, problemas e items con sus rolls reales; cualquiera de las ~750 estadísticas de PoB por regex |
+| `what_if` | Aplica items, pasivos y skills a la vez y devuelve las diferencias medidas |
+| `search_passives`, `rank_passives`, `refund_candidates` | Busca nodos; ordena notables, keystones, sockets de joya y nodos de ascendencia alcanzables por ganancia por punto; ordena los nodos asignados por lo poco que se pierde al quitarlos |
+| `find_uniques`, `rank_uniques` | Busca únicos en la base de datos de PoB por texto o etiquetas; los equipa en un slot y los ordena por ganancia medida con su precio de poe.ninja |
+| `trade_stat_ids`, `trade_search`, `evaluate_listings`, `prices` | Ids de stats del trade, listings más baratos (API directa o navegador con sesión iniciada), listings ordenados por ganancia y ganancia por exalted, precios de poe.ninja |
+| `pob_config`, `spirit_report` | Lee o cambia las condiciones de configuración de PoB; cuánto cuesta y aporta cada reserva de spirit |
+| `compare_build` | Comparación con una build de referencia: estadísticas, pasivos, gemas e items por slot |
+| `export_build` | Guarda la build modificada en la carpeta de builds de PoB y devuelve su código |
+| `tree_changes_image` | PNG del árbol de pasivos con los nodos a poner (verde) y a quitar (rojo), con los caminos expandidos como en `what_if`; se guarda en `.cache/images/` salvo que se indique `out_path` |
 
 ```bash
 pip install -r requirements-mcp.txt
 git clone --depth 1 -b dev https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git vendor/PathOfBuilding-PoE2
-python poe2mcp/server.py
+python poe2mcp/check.py "Cuenta#1234/Personaje"   # prueba rápida (o un código PoB / ruta .xml)
 ```
 
 El MCP necesita PoB actualizado (rama `dev`) para el árbol de pasivos de la liga actual. El commit fijo del
 notebook solo sirve para reproducir los resultados del curso.
+
+poe.ninja solo entrega los datos del personaje dentro de un navegador, así que cargar `Cuenta#1234/Personaje` o
+una URL de poe.ninja requiere un navegador Chromium (Chrome, Brave, Edge) abierto con
+`--remote-debugging-port=9222`. Los códigos PoB, enlaces de pobb.in y archivos XML funcionan sin él.
+
+Se registra en el cliente MCP como servidor stdio con `python /ruta/al/repo/poe2mcp/server.py` y la variable
+`PYTHONIOENCODING=utf-8`. El primer `load_build` tarda unos 12 s, así que conviene un timeout de 300 s. El
+README en inglés tiene la tabla de módulos y un ejemplo de configuración.
 
 ## Datos incluidos
 

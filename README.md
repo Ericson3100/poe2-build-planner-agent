@@ -114,29 +114,70 @@ python -m pytest -q                   # offline smoke tests
 ## MCP server (agent-driven use)
 
 `poe2mcp/` exposes the same engine as an MCP server, so a general agent (Hermes, Claude Code, Codex) does the
-reasoning and no Anthropic API key is needed. It is built on top of `planner/` without changing it.
+reasoning and no Anthropic API key is needed. It is built on top of `planner/` without changing it. The agent
+loads one build per session; every later tool works on that build and measures each change with PoB before
+answering, so the numbers come from the engine, not from the model.
 
-- Loads a character straight from poe.ninja through a Chromium browser running with
-  `--remote-debugging-port=9222` (the character API there only answers inside the browser), or from a PoB
-  code, pobb.in link or XML file.
-- Measures any combination of items, passives and skill toggles; ranks reachable notables and ascendancy
-  nodes by gain per point; finds cheap refunds for a respec.
-- Searches Path of Building's unique database by mod text and tags and ranks uniques for a slot by measured
-  gain with poe.ninja prices.
-- Searches the trade site directly or through the logged-in browser, compares against a reference build,
-  reads or changes PoB's config conditions, and saves the result into the PoB Builds folder.
-- Draws the passive tree as a PNG with the nodes to allocate and refund marked, to show a respec plan.
-- Mechanics questions go to poe2db/poe2wiki through the agent's own web tools, so the RAG index is not used here.
+| Module | Role |
+|---|---|
+| `server.py` | FastMCP stdio server and tool definitions. PoB's Lua prints to stdout, so the server keeps a private copy of stdout for MCP and sends the rest to stderr |
+| `session.py` | `Planner`: the loaded build, its baseline measurement, `what_if` deltas, passive/unique ranking, trade, compare, export and tree images |
+| `sources.py` | Turns a source into PoB XML: poe.ninja character (through the browser), PoB code, pobb.in link, `.xml` path or a file in the PoB Builds folder |
+| `cdp.py` | Minimal Chrome DevTools Protocol client: runs `fetch()` inside a browser tab so the site's own session and cookies apply |
+| `trade_ext.py` | Parses trade listings fetched through the browser into `planner.trade` listings |
+| `tree_image.py` | Draws the passive tree as a PNG with the nodes to allocate and refund marked |
+| `check.py` | End-to-end smoke test over stdio (load, rank passives, find uniques) |
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| `load_build`, `list_characters` | Load a character or build; list an account's characters on poe.ninja |
+| `build_overview`, `get_stats` | Class, per-skill DPS, defences, attributes vs requirements, problems, items with their actual rolls; any of PoB's ~750 output stats by regex |
+| `what_if` | Apply items, passives and skill toggles together and return the measured differences |
+| `search_passives`, `rank_passives`, `refund_candidates` | Find nodes by name or stat; rank reachable notables, keystones, jewel sockets and ascendancy nodes by gain per point; rank allocated nodes by how little the build loses if refunded |
+| `find_uniques`, `rank_uniques` | Search PoB's unique database by mod text and tags; equip candidates in a slot and rank them by measured gain with poe.ninja prices |
+| `trade_stat_ids`, `trade_search`, `evaluate_listings`, `prices` | Trade stat ids, cheapest listings (direct API or through the logged-in browser), listings ranked by gain and gain per exalted, poe.ninja prices |
+| `pob_config`, `spirit_report` | Read or change PoB's config conditions and re-measure; what each spirit reservation costs and gives |
+| `compare_build` | Side-by-side with a reference build: key stats, passives, gems and items per slot |
+| `export_build` | Save the changed build into the PoB Builds folder and return its PoB code |
+| `tree_changes_image` | PNG of the passive tree with nodes to allocate (green) and refund (red), paths expanded like `what_if`; saved to `.cache/images/` unless `out_path` is given |
+
+Mechanics questions go to poe2db/poe2wiki through the agent's own web tools, so the RAG index is not used here.
+
+### Setup
 
 ```bash
 pip install -r requirements-mcp.txt
 git clone --depth 1 -b dev https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git vendor/PathOfBuilding-PoE2
-python poe2mcp/server.py                  # stdio MCP server
-python poe2mcp/check.py "Account#1234/Character"   # quick end-to-end check
+python poe2mcp/check.py "Account#1234/Character"   # quick end-to-end check (or a PoB code / .xml path)
 ```
 
 The MCP needs a current PoB checkout (`dev`) for the live game's passive tree; the notebook's pinned commit
 is only for reproducing the course results.
+
+poe.ninja only serves character data inside a browser, so loading `Account#1234/Character` or a poe.ninja URL
+needs a Chromium-based browser (Chrome, Brave, Edge) started with `--remote-debugging-port=9222`. PoB codes,
+pobb.in links and XML files work without it. `trade_search(via="browser")` uses the same browser and its
+logged-in pathofexile.com session.
+
+Register the server in your MCP client as a stdio server, for example:
+
+```json
+{
+  "mcpServers": {
+    "poe2-planner": {
+      "command": "python",
+      "args": ["/path/to/poe2-build-planner-agent/poe2mcp/server.py"],
+      "env": {"PYTHONIOENCODING": "utf-8"}
+    }
+  }
+}
+```
+
+The first `load_build` takes about 12 s (PoB startup) and `rank_passives` about 0.6 s per candidate, so give
+the client a generous tool timeout (300 s works). `export_build` writes to
+`~/Documents/Path of Building (PoE2)/Builds`.
 
 ## Results
 
