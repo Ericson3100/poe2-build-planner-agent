@@ -111,6 +111,33 @@ python -m pytest -q                   # offline smoke tests
 
 `PLANNER_MODE=baseline|react` selects the planner; the notebook runs both.
 
+## MCP server (agent-driven use)
+
+`poe2mcp/` exposes the same engine as an MCP server, so a general agent (Hermes, Claude Code, Codex) does the
+reasoning and no Anthropic API key is needed. It is built on top of `planner/` without changing it.
+
+- Loads a character straight from poe.ninja through a Chromium browser running with
+  `--remote-debugging-port=9222` (the character API there only answers inside the browser), or from a PoB
+  code, pobb.in link or XML file.
+- Measures any combination of items, passives and skill toggles; ranks reachable notables and ascendancy
+  nodes by gain per point; finds cheap refunds for a respec.
+- Searches Path of Building's unique database by mod text and tags and ranks uniques for a slot by measured
+  gain with poe.ninja prices.
+- Searches the trade site directly or through the logged-in browser, compares against a reference build,
+  reads or changes PoB's config conditions, and saves the result into the PoB Builds folder.
+- Draws the passive tree as a PNG with the nodes to allocate and refund marked, to show a respec plan.
+- Mechanics questions go to poe2db/poe2wiki through the agent's own web tools, so the RAG index is not used here.
+
+```bash
+pip install -r requirements-mcp.txt
+git clone --depth 1 -b dev https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git vendor/PathOfBuilding-PoE2
+python poe2mcp/server.py                  # stdio MCP server
+python poe2mcp/check.py "Account#1234/Character"   # quick end-to-end check
+```
+
+The MCP needs a current PoB checkout (`dev`) for the live game's passive tree; the notebook's pinned commit
+is only for reproducing the course results.
+
 ## Results
 
 One character (`poe2.2`, Stormweaver level 81), guide `coc-comet-animeprincess` (variant `basic`, chosen
