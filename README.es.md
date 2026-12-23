@@ -19,6 +19,27 @@ Requiere Windows: el motor de Path of Building se carga desde sus librerías com
    (unos 750 MB).
 3. Los parámetros están en la sección 5 (`BUILD`, `GUIDE`, `OBJECTIVE`, `RESIST_FLOOR`).
 
+## Servidor MCP
+
+`poe2mcp/` ofrece el mismo motor como servidor MCP. Así un agente general (Hermes, Claude Code, Codex) hace el
+razonamiento y no hace falta una clave de Anthropic. Se apoya en `planner/` sin modificarlo.
+
+Carga el personaje desde poe.ninja a través de un navegador Chromium abierto con `--remote-debugging-port=9222`
+(esa API solo responde dentro del navegador), o desde un código PoB, un enlace de pobb.in o un XML. Mide
+cualquier combinación de items, pasivos y skills; ordena los notables y nodos de ascendencia alcanzables por
+ganancia por punto; busca qué pasivos conviene devolver en un respec; busca únicos en la base de datos de PoB
+por texto o etiquetas y los mide en tu build con su precio de poe.ninja; busca en el trade site, dibuja el árbol
+de pasivos en PNG con los nodos a poner y a quitar, y guarda el resultado en la carpeta de builds de PoB.
+
+```bash
+pip install -r requirements-mcp.txt
+git clone --depth 1 -b dev https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git vendor/PathOfBuilding-PoE2
+python poe2mcp/server.py
+```
+
+El MCP necesita PoB actualizado (rama `dev`) para el árbol de pasivos de la liga actual. El commit fijo del
+notebook solo sirve para reproducir los resultados del curso.
+
 ## Datos incluidos
 
 - `builds/`: el personaje exportado de Path of Building. Para usar otro, guarda su XML aquí.
