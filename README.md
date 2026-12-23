@@ -1,4 +1,4 @@
-# PoE2 Build Planner Agent
+<p align="center"><img src="assets/banner.svg" alt="PoE2 Build Planner Agent" width="100%"></p>
 
 A ReAct agent (Claude + LangGraph) that compares a **Path of Exile 2** character with a guide build and
 produces an upgrade plan within the player's budget: what to buy on the trade site, which passives to respec,
@@ -118,6 +118,8 @@ reasoning and no Anthropic API key is needed. It is built on top of `planner/` w
 loads one build per session; every later tool works on that build and measures each change with PoB before
 answering, so the numbers come from the engine, not from the model.
 
+<p align="center"><img src="assets/mcp_flow.svg" alt="Agent asks poe2mcp, poe2mcp measures with Path of Building, the measured answer goes back to the agent" width="100%"></p>
+
 | Module | Role |
 |---|---|
 | `server.py` | FastMCP stdio server and tool definitions. PoB's Lua prints to stdout, so the server keeps a private copy of stdout for MCP and sends the rest to stderr |
@@ -144,6 +146,12 @@ answering, so the numbers come from the engine, not from the model.
 | `tree_changes_image` | PNG of the passive tree with nodes to allocate (green) and refund (red), paths expanded like `what_if`; saved to `.cache/images/` unless `out_path` is given |
 
 Mechanics questions go to poe2db/poe2wiki through the agent's own web tools, so the RAG index is not used here.
+
+`tree_changes_image` on the example character (`builds/poe2.2.xml`): refund two notables and a keystone that
+`refund_candidates` measured at 0% loss, and spend the three points on Melding (+17% EHP) and Turn the Clock
+Forward (+3.2% DPS) from `rank_passives`.
+
+<p align="center"><img src="assets/tree_changes.gif" alt="Passive tree before, the plan with nodes to refund in red and to allocate in green, and after" width="70%"></p>
 
 ### Setup
 

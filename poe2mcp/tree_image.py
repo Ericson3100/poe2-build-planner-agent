@@ -49,7 +49,8 @@ def node_positions(tree: dict) -> dict[str, tuple[float, float]]:
 
 
 def render(tree_path: Path, allocated: set[int], add: list[int], remove: list[int], out_path: Path,
-           title: str = "", labelled: set[int] | None = None, width: int = 2000) -> Path:
+           title: str = "", labelled: set[int] | None = None, width: int = 2000,
+           fit_nodes: set[int] | None = None) -> Path:
     """Draw the tree after the change and mark what is added and refunded.
 
     Args:
@@ -61,6 +62,8 @@ def render(tree_path: Path, allocated: set[int], add: list[int], remove: list[in
         title: Text drawn at the top left.
         labelled: Nodes whose names are written next to their mark (default: all marked nodes).
         width: Image size in pixels (square).
+        fit_nodes: Nodes the view is fitted to (default: allocated after the change plus marked nodes);
+            pass the same set to several calls to get frames with identical framing.
     """
     tree = json.loads(Path(tree_path).read_text(encoding="utf-8"))
     nodes = tree["nodes"]
@@ -70,7 +73,8 @@ def render(tree_path: Path, allocated: set[int], add: list[int], remove: list[in
     marks = {**{str(n): REMOVE_COLOUR for n in remove}, **{str(n): ADD_COLOUR for n in add}}
     names = {str(n) for n in (labelled if labelled is not None else set(add) | set(remove))}
 
-    shown = [pos[k] for k in (after | set(marks)) if k in main]
+    fit = {str(n) for n in fit_nodes} if fit_nodes is not None else after | set(marks)
+    shown = [pos[k] for k in fit if k in main]
     if not shown:
         raise ValueError("None of the build's nodes have a position in this tree file")
     xs, ys = [p[0] for p in shown], [p[1] for p in shown]

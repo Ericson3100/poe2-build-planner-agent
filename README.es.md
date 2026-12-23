@@ -1,4 +1,4 @@
-# Planificador de builds de Path of Exile 2
+<p align="center"><img src="assets/banner.svg" alt="PoE2 Build Planner Agent" width="100%"></p>
 
 *English version: [README.md](README.md).*
 
@@ -26,6 +26,8 @@ razonamiento y no hace falta una clave de Anthropic. Se apoya en `planner/` sin 
 build por sesión y las demás herramientas trabajan sobre ella; cada cambio se mide con PoB antes de responder,
 así que los números salen del motor y no del modelo.
 
+<p align="center"><img src="assets/mcp_flow.svg" alt="El agente pide a poe2mcp, poe2mcp mide con Path of Building y la respuesta medida vuelve al agente" width="100%"></p>
+
 | Herramienta | Qué hace |
 |---|---|
 | `load_build`, `list_characters` | Carga un personaje o build; lista los personajes de una cuenta en poe.ninja |
@@ -38,6 +40,12 @@ así que los números salen del motor y no del modelo.
 | `compare_build` | Comparación con una build de referencia: estadísticas, pasivos, gemas e items por slot |
 | `export_build` | Guarda la build modificada en la carpeta de builds de PoB y devuelve su código |
 | `tree_changes_image` | PNG del árbol de pasivos con los nodos a poner (verde) y a quitar (rojo), con los caminos expandidos como en `what_if`; se guarda en `.cache/images/` salvo que se indique `out_path` |
+
+`tree_changes_image` con el personaje de ejemplo (`builds/poe2.2.xml`): quita dos notables y un keystone que
+`refund_candidates` mide con 0% de pérdida y usa los tres puntos en Melding (+17% EHP) y Turn the Clock
+Forward (+3.2% DPS), sacados de `rank_passives`.
+
+<p align="center"><img src="assets/tree_changes.gif" alt="Árbol de pasivos antes, el plan con nodos a quitar en rojo y a poner en verde, y después" width="70%"></p>
 
 ```bash
 pip install -r requirements-mcp.txt
